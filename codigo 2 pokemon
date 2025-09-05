@@ -1,0 +1,85 @@
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert'; // Para usar jsonDecode
+
+void main() {
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: HomePokemon(),
+    );
+  }
+}
+
+class HomePokemon extends StatefulWidget {
+  @override
+  _StatePokemon createState() => _StatePokemon();
+}
+
+class _StatePokemon extends State<HomePokemon> {
+  // Função para buscar os dados dos Pokémons
+  Future<List> getPokemon() async {
+    // Endpoint da API para buscar uma lista de Pokémons
+    final response = await http.get(Uri.parse('https://pokeapi.co/api/v2/pokemon?limit=20'));
+
+    if (response.statusCode == 200) {
+      // Se a resposta for bem-sucedida (200 OK), decodificamos os dados
+      final Map<String, dynamic> data = jsonDecode(response.body);
+      // Retornamos a lista de Pokémons
+      return data['results'];
+    } else {
+      // Caso a requisição falhe, lançamos uma exceção
+      throw Exception('Falha ao carregar os Pokémons');
+    }
+  }
+
+  @override
+  Widget build(BuildContext content) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Pokémon List'),
+      ),
+      body: FutureBuilder<List>(
+        future: getPokemon(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            // Enquanto os dados estão sendo carregados
+            return const Center(child: CircularProgressIndicator());
+          } else if (snapshot.hasError) {
+            // Se ocorreu algum erro na requisição
+            return Center(child: Text('Erro: ${snapshot.error}'));
+          } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            // Caso não tenha dados
+            return const Center(child: Text('Nenhum Pokémon encontrado.'));
+          } else {
+            // Quando os dados foram carregados com sucesso
+            final pokemons = snapshot.data!;
+            return ListView.builder(
+              itemCount: pokemons.length,
+              itemBuilder: (context, index) {
+                final pokemon = pokemons[index];
+                return ListTile(
+                  title: Text(pokemon['name']),
+                  // Exibir a imagem do Pokémon
+                  leading: Image.network(
+                    'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${index + 1}.png',
+                    width: 50,
+                    height: 50,
+                    fit: BoxFit.cover,
+                  ),
+                );
+              },
+            );
+          }
+        },
+      ),
+    );
+  }
+}
